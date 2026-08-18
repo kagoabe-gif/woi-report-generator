@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    * { box-sizing: border-box; font-family: 'Google Sans', 'Segoe UI', Arial, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f5f5f5; }
+    
+    .section {
+      background: white; border-radius: 8px; padding: 14px 16px;
+      margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .section-title {
+      font-size: 13px; font-weight: 600; color: #1a73e8;
+      margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+    }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 11px; color: #5f6368; margin-bottom: 3px; }
+    .form-group input[type="text"],
+    .form-group input[type="number"],
+    .form-group select,
+    .form-group textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid #dadce0;
+      border-radius: 4px; font-size: 13px; transition: border-color 0.2s;
+    }
+    .form-group textarea { resize: vertical; min-height: 60px; font-family: inherit; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none; border-color: #1a73e8;
+    }
+    .form-group .hint { font-size: 10px; color: #9aa0a6; margin-top: 2px; }
+    
+    .checkbox-group {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+    }
+    .checkbox-group input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+    .checkbox-group label { font-size: 13px; cursor: pointer; }
+    
+    .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 6px; }
+    .day-checkbox {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 6px 2px; border: 1px solid #dadce0; border-radius: 4px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .day-checkbox:hover { background: #f1f3f4; }
+    .day-checkbox.selected { background: #e8f0fe; border-color: #1a73e8; color: #1a73e8; }
+    .day-checkbox input { display: none; }
+    .day-checkbox span { font-size: 12px; font-weight: 500; }
+    
+    .recipient-group { margin-bottom: 10px; }
+    .recipient-group .recipient-label {
+      font-size: 12px; font-weight: 500; color: #333;
+      padding: 4px 8px; background: #f1f3f4; border-radius: 4px 4px 0 0;
+      border: 1px solid #dadce0; border-bottom: none;
+    }
+    .recipient-group input {
+      width: 100%; padding: 8px 10px; border: 1px solid #dadce0;
+      border-radius: 0 0 4px 4px; font-size: 13px;
+    }
+    .recipient-group input:focus { outline: none; border-color: #1a73e8; }
+    
+    .logs-container {
+      max-height: 100px; overflow-y: auto;
+      border: 1px solid #dadce0; border-radius: 4px; background: #fafafa;
+    }
+    .log-item { padding: 6px 10px; font-size: 11px; border-bottom: 1px solid #eee; }
+    .log-item:last-child { border-bottom: none; }
+    .log-item.success { color: #1e8e3e; }
+    .log-item.failed { color: #d93025; }
+    .log-item.retry { color: #f9ab00; }
+    .log-time { color: #5f6368; margin-right: 6px; }
+    .no-logs { padding: 12px; text-align: center; color: #5f6368; font-size: 11px; }
+    
+    .btn-group { display: flex; gap: 8px; margin-top: 12px; }
+    .btn {
+      flex: 1; padding: 10px 14px; border: none; border-radius: 4px;
+      font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.2s;
+    }
+    .btn-primary { background: #1a73e8; color: white; }
+    .btn-primary:hover { background: #1557b0; }
+    .btn-secondary { background: #fff; color: #1a73e8; border: 1px solid #dadce0; }
+    .btn-secondary:hover { background: #f1f3f4; }
+    .btn-schedule { background: #34a853; color: white; }
+    .btn-schedule:hover { background: #2d8e47; }
+    .btn-test { background: #f9ab00; color: white; font-size: 12px; padding: 8px 12px; }
+    .btn-test:hover { background: #e09900; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    
+    .status-message {
+      padding: 10px; border-radius: 4px; margin-top: 10px; font-size: 12px; display: none;
+    }
+    .status-message.success { background: #e6f4ea; color: #1e8e3e; display: block; }
+    .status-message.error { background: #fce8e6; color: #d93025; display: block; }
+    
+    .spinner {
+      display: inline-block; width: 14px; height: 14px; border: 2px solid #fff;
+      border-radius: 50%; border-top-color: transparent;
+      animation: spin 0.8s linear infinite; margin-right: 6px; vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <!-- 資料夾設定 -->
+  <div class="section">
+    <div class="section-title">📁 資料夾設定</div>
+    <div class="form-group">
+      <label>Drive 資料夾 ID</label>
+      <input type="text" id="folderId">
+    </div>
+    <div class="form-group">
+      <label>銷售檔案名稱</label>
+      <input type="text" id="salesFileName">
+    </div>
+    <div class="form-group">
+      <label>庫存檔案名稱</label>
+      <input type="text" id="inventoryFileName">
+    </div>
+    <div class="form-group">
+      <label>銷售天數</label>
+      <select id="salesDays">
+        <option value="30">30 天</option>
+        <option value="60">60 天</option>
+        <option value="90">90 天</option>
+      </select>
+    </div>
+  </div>
+  
+  <!-- 自動執行設定 -->
+  <div class="section">
+    <div class="section-title">⏰ 自動執行設定</div>
+    <div class="checkbox-group">
+      <input type="checkbox" id="autoEnabled">
+      <label for="autoEnabled">啟用自動執行</label>
+    </div>
+    <div class="form-group">
+      <label>執行週期</label>
+      <div class="days-grid">
+        <label class="day-checkbox" data-day="1"><input type="checkbox" value="1"><span>一</span></label>
+        <label class="day-checkbox" data-day="2"><input type="checkbox" value="2"><span>二</span></label>
+        <label class="day-checkbox" data-day="3"><input type="checkbox" value="3"><span>三</span></label>
+        <label class="day-checkbox" data-day="4"><input type="checkbox" value="4"><span>四</span></label>
+        <label class="day-checkbox" data-day="5"><input type="checkbox" value="5"><span>五</span></label>
+        <label class="day-checkbox" data-day="6"><input type="checkbox" value="6"><span>六</span></label>
+        <label class="day-checkbox" data-day="7"><input type="checkbox" value="7"><span>日</span></label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>執行時間</label>
+      <select id="scheduleHour">
+        <option value="0">00:00 - 01:00</option>
+        <option value="1">01:00 - 02:00</option>
+        <option value="2">02:00 - 03:00</option>
+        <option value="3">03:00 - 04:00</option>
+        <option value="4">04:00 - 05:00</option>
+        <option value="5">05:00 - 06:00</option>
+        <option value="6">06:00 - 07:00</option>
+        <option value="7">07:00 - 08:00</option>
+        <option value="8">08:00 - 09:00</option>
+        <option value="9" selected>09:00 - 10:00</option>
+        <option value="10">10:00 - 11:00</option>
+        <option value="11">11:00 - 12:00</option>
+        <option value="12">12:00 - 13:00</option>
+        <option value="13">13:00 - 14:00</option>
+        <option value="14">14:00 - 15:00</option>
+        <option value="15">15:00 - 16:00</option>
+        <option value="16">16:00 - 17:00</option>
+        <option value="17">17:00 - 18:00</option>
+        <option value="18">18:00 - 19:00</option>
+        <option value="19">19:00 - 20:00</option>
+        <option value="20">20:00 - 21:00</option>
+        <option value="21">21:00 - 22:00</option>
+        <option value="22">22:00 - 23:00</option>
+        <option value="23">23:00 - 00:00</option>
+      </select>
+    </div>
+  </div>
+  
+  <!-- 郵件設定 -->
+  <div class="section">
+    <div class="section-title">✉️ 郵件設定</div>
+    <div class="checkbox-group">
+      <input type="checkbox" id="emailEnabled">
+      <label for="emailEnabled">報表產生後自動發送 Email</label>
+    </div>
+    <div class="form-group">
+      <label>寄件人名稱</label>
+      <input type="text" id="senderName" placeholder="WOI 報表系統">
+    </div>
+    <div class="form-group">
+      <label>寄件人 Email</label>
+      <input type="text" id="senderEmail" placeholder="選填，需為 Gmail 別名">
+      <div class="hint">如不填寫，將使用執行帳號的 Gmail 地址</div>
+    </div>
+    <div class="form-group">
+      <label>郵件主旨</label>
+      <input type="text" id="emailSubject" placeholder="[WOI報表] {報表名稱} {日期}">
+      <div class="hint">可用變數：{報表名稱}、{日期}</div>
+    </div>
+    <div class="form-group">
+      <label>郵件內容</label>
+      <textarea id="emailBody" placeholder="附件為 {報表名稱}，請查收。"></textarea>
+      <div class="hint">可用變數：{報表名稱}、{日期}</div>
+    </div>
+    
+    <div style="margin-top: 12px;">
+      <div class="recipient-group">
+        <div class="recipient-label">📊 原廠配件WOI 收件人</div>
+        <input type="text" id="oemAccessoryRecipients" placeholder="多個 Email 用逗號分隔">
+      </div>
+      <div class="recipient-group">
+        <div class="recipient-label">📊 副廠配件WOI 收件人</div>
+        <input type="text" id="thirdPartyAccessoryRecipients" placeholder="多個 Email 用逗號分隔">
+      </div>
+      <div class="recipient-group">
+        <div class="recipient-label">📊 原廠主體WOI 收件人</div>
+        <input type="text" id="oemMainRecipients" placeholder="多個 Email 用逗號分隔">
+      </div>
+    </div>
+    
+    <div style="margin-top: 8px;">
+      <button class="btn btn-test" id="testEmailBtn" onclick="sendTestEmail()">🧪 發送測試信</button>
+    </div>
+  </div>
+  
+  <!-- 執行記錄 -->
+  <div class="section">
+    <div class="section-title">📋 執行記錄</div>
+    <div class="logs-container" id="logsContainer">
+      <div class="no-logs">尚無執行記錄</div>
+    </div>
+  </div>
+  
+  <!-- 按鈕 -->
+  <div class="btn-group">
+    <button class="btn btn-secondary" onclick="google.script.host.close()">取消</button>
+    <button class="btn btn-primary" id="saveBtn" onclick="saveSettings()">💾 儲存設定</button>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-schedule" id="scheduleBtn" onclick="applySchedule()">🚀 套用排程設定</button>
+  </div>
+  
+  <div id="statusMessage" class="status-message"></div>
+  
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      loadSettings();
+      loadLogs();
+      initDayCheckboxes();
+    });
+    
+    function initDayCheckboxes() {
+      document.querySelectorAll('.day-checkbox').forEach(function(el) {
+        el.addEventListener('click', function() {
+          var cb = this.querySelector('input[type="checkbox"]');
+          cb.checked = !cb.checked;
+          this.classList.toggle('selected', cb.checked);
+        });
+      });
+    }
+    
+    function loadSettings() {
+      google.script.run.withSuccessHandler(function(c) {
+        document.getElementById('folderId').value = c.folderId || '';
+        document.getElementById('salesFileName').value = c.salesFileName || '';
+        document.getElementById('inventoryFileName').value = c.inventoryFileName || '';
+        document.getElementById('salesDays').value = c.salesDays || 60;
+        document.getElementById('autoEnabled').checked = c.autoEnabled || false;
+        document.getElementById('scheduleHour').value = c.scheduleHour !== undefined ? c.scheduleHour : 9;
+        document.getElementById('emailEnabled').checked = c.emailEnabled || false;
+        document.getElementById('senderName').value = c.senderName || '';
+        document.getElementById('senderEmail').value = c.senderEmail || '';
+        document.getElementById('emailSubject').value = c.emailSubject || '';
+        document.getElementById('emailBody').value = c.emailBody || '';
+        document.getElementById('oemAccessoryRecipients').value = c.oemAccessoryRecipients || '';
+        document.getElementById('thirdPartyAccessoryRecipients').value = c.thirdPartyAccessoryRecipients || '';
+        document.getElementById('oemMainRecipients').value = c.oemMainRecipients || '';
+        
+        if (c.scheduleDays && Array.isArray(c.scheduleDays)) {
+          c.scheduleDays.forEach(function(day) {
+            var el = document.querySelector('.day-checkbox[data-day="' + day + '"]');
+            if (el) { el.classList.add('selected'); el.querySelector('input').checked = true; }
+          });
+        }
+      }).withFailureHandler(function(e) {
+        showStatus('載入設定失敗：' + e.message, 'error');
+      }).getConfigForUI();
+    }
+    
+    function loadLogs() {
+      google.script.run.withSuccessHandler(function(logs) {
+        var container = document.getElementById('logsContainer');
+        if (!logs || logs.length === 0) {
+          container.innerHTML = '<div class="no-logs">尚無執行記錄</div>';
+          return;
+        }
+        var html = '';
+        logs.forEach(function(log) {
+          var cls = log.status === 'success' ? 'success' : log.status === 'failed' ? 'failed' : 'retry';
+          var icon = log.status === 'success' ? '✅' : log.status === 'failed' ? '❌' : '🔄';
+          html += '<div class="log-item ' + cls + '"><span class="log-time">' + log.timestamp + '</span>' + icon + ' ' + log.message + '</div>';
+        });
+        container.innerHTML = html;
+      }).getExecutionLogs();
+    }
+    
+    function getCurrentConfig() {
+      var days = [];
+      document.querySelectorAll('.day-checkbox input:checked').forEach(function(cb) {
+        days.push(parseInt(cb.value));
+      });
+      return {
+        folderId: document.getElementById('folderId').value.trim(),
+        salesFileName: document.getElementById('salesFileName').value.trim(),
+        inventoryFileName: document.getElementById('inventoryFileName').value.trim(),
+        salesDays: parseInt(document.getElementById('salesDays').value),
+        autoEnabled: document.getElementById('autoEnabled').checked,
+        scheduleDays: days,
+        scheduleHour: parseInt(document.getElementById('scheduleHour').value),
+        emailEnabled: document.getElementById('emailEnabled').checked,
+        senderName: document.getElementById('senderName').value.trim(),
+        senderEmail: document.getElementById('senderEmail').value.trim(),
+        emailSubject: document.getElementById('emailSubject').value.trim(),
+        emailBody: document.getElementById('emailBody').value.trim(),
+        oemAccessoryRecipients: document.getElementById('oemAccessoryRecipients').value.trim(),
+        thirdPartyAccessoryRecipients: document.getElementById('thirdPartyAccessoryRecipients').value.trim(),
+        oemMainRecipients: document.getElementById('oemMainRecipients').value.trim()
+      };
+    }
+    
+    function saveSettings() {
+      var btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>儲存中...';
+      
+      google.script.run.withSuccessHandler(function(r) {
+        btn.disabled = false; btn.innerHTML = '💾 儲存設定';
+        showStatus(r.success ? '✅ ' + r.message : '❌ ' + r.message, r.success ? 'success' : 'error');
+      }).withFailureHandler(function(e) {
+        btn.disabled = false; btn.innerHTML = '💾 儲存設定';
+        showStatus('❌ 儲存失敗：' + e.message, 'error');
+      }).saveConfig(getCurrentConfig());
+    }
+    
+    function applySchedule() {
+      var btn = document.getElementById('scheduleBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>套用中...';
+      var config = getCurrentConfig();
+      
+      google.script.run.withSuccessHandler(function() {
+        google.script.run.withSuccessHandler(function(r) {
+          btn.disabled = false; btn.innerHTML = '🚀 套用排程設定';
+          showStatus(r.success ? '✅ ' + r.message : '❌ ' + r.message, r.success ? 'success' : 'error');
+        }).withFailureHandler(function(e) {
+          btn.disabled = false; btn.innerHTML = '🚀 套用排程設定';
+          showStatus('❌ 排程失敗：' + e.message, 'error');
+        }).applySchedule(config);
+      }).saveConfig(config);
+    }
+    
+    function sendTestEmail() {
+      var email = prompt('請輸入測試收件人 Email：');
+      if (!email || !email.includes('@')) {
+        if (email !== null) showStatus('❌ 請輸入有效的 Email', 'error');
+        return;
+      }
+      
+      var btn = document.getElementById('testEmailBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>發送中...';
+      
+      google.script.run.withSuccessHandler(function(r) {
+        btn.disabled = false; btn.innerHTML = '🧪 發送測試信';
+        showStatus(r.success ? '✅ ' + r.message : '❌ ' + r.message, r.success ? 'success' : 'error');
+      }).withFailureHandler(function(e) {
+        btn.disabled = false; btn.innerHTML = '🧪 發送測試信';
+        showStatus('❌ 發送失敗：' + e.message, 'error');
+      }).sendTestEmail(email, getCurrentConfig());
+    }
+    
+    function showStatus(msg, type) {
+      var el = document.getElementById('statusMessage');
+      el.textContent = msg;
+      el.className = 'status-message ' + type;
+      setTimeout(function() { el.className = 'status-message'; }, 5000);
+    }
+  </script>
+</body>
+</html>

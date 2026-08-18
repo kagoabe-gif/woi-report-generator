@@ -1,0 +1,7 @@
+# macOS
+.DS_Store
+
+# 來源資料檔（體積大，不納入版本控制）
+*.csv
+*.xlsx
+*.xls
